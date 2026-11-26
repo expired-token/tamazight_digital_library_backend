@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: 
+  name: user-db-config
+  namespace: application
+data:
+  DB_HOST: svc-user-db
+  DB_PORT: "5432"
+  DB_NAME: user_db
+  DB_SSLMODE: disable

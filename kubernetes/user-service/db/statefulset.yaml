@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: msuser-db
+  namespace: application
+spec:
+  serviceName: svc-user-db-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: msuser-db
+  template:
+    metadata:
+      labels:
+        app: msuser-db
+    spec:
+      containers:
+        - name: c-msuser-db
+          image: postgres:18-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: user-db-secrets
+                  key: POSTGRES_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: user-db-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: user-db-config
+                  key: DB_NAME
+          volumeMounts:
+            - mountPath: /var/lib/postgresql
+              name: user-data
+  volumeClaimTemplates:
+    - metadata:
+        name: user-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: standard
+        resources:
+          requests:
+            storage: 1Gi

@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mscatalogue
+  namespace: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mscatalogue
+  template:
+    metadata:
+      labels:
+        app: mscatalogue
+    spec:
+      containers:
+        - name: c-mscatalogue
+          image: expiredtoken/catalogue-service:0.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: db-config
+          env:
+            - name: POSTGRES_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_PASSWORD

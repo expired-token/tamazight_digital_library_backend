@@ -8,17 +8,8 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 )
-
-/*
-TODOs
-1. Validate service and repository code (superficial code review)
-2. implement handler
-3. Implement database configuration
-4. Implement router + call to relevant configs and modules in main.go
-6. test the workflow for creation and search by username
-7. upon success implement the remaining endpoints from repository to handler
-*/
 
 type UserHandler struct {
 	userService IUserService
@@ -31,11 +22,44 @@ func NewUserHandler(service IUserService) *UserHandler {
 func (h *UserHandler) Register(r *gin.Engine) {
 	g := r.Group("/api/v1/users")
 	{
-		g.GET("/:username", h.SearchByUsername)
+		g.GET("/search/all", h.SearchAll)
+		g.GET("/search/username/:username", h.SearchByUsername)
+		g.GET("/search/country/:code", h.SearchByCountry)
+		g.GET("/search/dialect/:code", h.SearchByDialect)
+		g.GET("/search/language/:code", h.SearchByLanguage)
 		g.POST("", h.Create)
 		g.PATCH("/:id", h.Update)
 		g.DELETE("/:id", h.Delete)
 	}
+}
+
+func (h *UserHandler) SearchAll(c *gin.Context) {
+	var usersNotFound *UserNotFoundError
+
+	foundUsers, err := h.userService.SearchAll(c.Request.Context())
+
+	if err != nil {
+		switch {
+		case errors.As(err, &usersNotFound):
+			c.JSON(http.StatusNotFound, dto.ErrorResponse{
+				Success: false,
+				Error:   usersNotFound.Error(),
+			})
+			return
+		default:
+			c.JSON(http.StatusInternalServerError, dto.ErrorResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, dto.SuccessResponse{
+		Success: true,
+		Data:    toUserResponseList(foundUsers),
+		Message: "Request successful",
+	})
 }
 
 func (h *UserHandler) SearchByUsername(c *gin.Context) {
@@ -73,6 +97,124 @@ func (h *UserHandler) SearchByUsername(c *gin.Context) {
 	c.JSON(http.StatusOK, dto.SuccessResponse{
 		Success: true,
 		Data:    toUserResponse(foundUser),
+		Message: "Request successful",
+	})
+}
+
+func (h *UserHandler) SearchByCountry(c *gin.Context) {
+	var usersNotFound *UserNotFoundError
+
+	code, ok := parseStringParams(c, "code")
+
+	if !ok {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Success: false,
+			Error:   "Invalid request",
+		})
+		return
+	}
+
+	foundUsers, err := h.userService.SearchByCountry(c.Request.Context(), code)
+
+	if err != nil {
+		switch {
+		case errors.As(err, &usersNotFound):
+			c.JSON(http.StatusNotFound, dto.ErrorResponse{
+				Success: false,
+				Error:   usersNotFound.Error(),
+			})
+			return
+		default:
+			c.JSON(http.StatusInternalServerError, dto.ErrorResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, dto.SuccessResponse{
+		Success: true,
+		Data:    toUserResponseList(foundUsers),
+		Message: "Request successful",
+	})
+}
+
+func (h *UserHandler) SearchByDialect(c *gin.Context) {
+	var usersNotFound *UserNotFoundError
+
+	code, ok := parseStringParams(c, "code")
+
+	if !ok {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Success: false,
+			Error:   "Invalid request",
+		})
+		return
+	}
+
+	foundUsers, err := h.userService.SearchByDialect(c.Request.Context(), code)
+
+	if err != nil {
+		switch {
+		case errors.As(err, &usersNotFound):
+			c.JSON(http.StatusNotFound, dto.ErrorResponse{
+				Success: false,
+				Error:   usersNotFound.Error(),
+			})
+			return
+		default:
+			c.JSON(http.StatusInternalServerError, dto.ErrorResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, dto.SuccessResponse{
+		Success: true,
+		Data:    toUserResponseList(foundUsers),
+		Message: "Request successful",
+	})
+}
+
+func (h *UserHandler) SearchByLanguage(c *gin.Context) {
+	var usersNotFound *UserNotFoundError
+
+	code, ok := parseStringParams(c, "code")
+
+	if !ok {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{
+			Success: false,
+			Error:   "Invalid request",
+		})
+		return
+	}
+
+	foundUsers, err := h.userService.SearchByLanguage(c.Request.Context(), code)
+
+	if err != nil {
+		switch {
+		case errors.As(err, &usersNotFound):
+			c.JSON(http.StatusNotFound, dto.ErrorResponse{
+				Success: false,
+				Error:   usersNotFound.Error(),
+			})
+			return
+		default:
+			c.JSON(http.StatusInternalServerError, dto.ErrorResponse{
+				Success: false,
+				Error:   err.Error(),
+			})
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, dto.SuccessResponse{
+		Success: true,
+		Data:    toUserResponseList(foundUsers),
+		Message: "Request successful",
 	})
 }
 
@@ -117,7 +259,7 @@ func (h *UserHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, dto.SuccessResponse{
 		Success: true,
 		Data:    toUserResponse(user),
-		Message: "User created successfully",
+		Message: "Request successful",
 	})
 }
 
@@ -153,11 +295,10 @@ func (h *UserHandler) Update(c *gin.Context) {
 
 	c.JSON(http.StatusOK, dto.SuccessResponse{
 		Success: true,
-		Message: "User information updated successfully",
+		Message: "Request successful",
 	})
 }
 
-// TODO - Test deletion implementation
 func (h *UserHandler) Delete(c *gin.Context) {
 	var userNotFound *UserNotFoundError
 
@@ -189,7 +330,7 @@ func (h *UserHandler) Delete(c *gin.Context) {
 
 	c.JSON(http.StatusOK, dto.SuccessResponse{
 		Success: true,
-		Message: "User deleted successfully",
+		Message: "Request successful",
 	})
 }
 
@@ -241,12 +382,23 @@ func toUserResponse(user *model.User) *dto.UserResponse {
 		FirstName: user.FirstName,
 		LastName:  user.LastName,
 		Country:   user.Country,
-		// Languages: user.Languages,
-		// Dialects: user.Dialects,
+		Languages: []string(user.Languages),
+		Dialects:  []string(user.Dialects),
+		Badges:    []string(user.Badges),
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
 		// DeletedAt: user.DeletedAt.Time,
 	}
+}
+
+func toUserResponseList(users []*model.User) []*dto.UserResponse {
+	var userResponseList []*dto.UserResponse
+
+	for _, user := range users {
+		userResponseList = append(userResponseList, toUserResponse(user))
+	}
+
+	return userResponseList
 }
 
 func createUpdateReqToUser(req *dto.CreateUpdateUserRequest) *model.User {
@@ -255,6 +407,9 @@ func createUpdateReqToUser(req *dto.CreateUpdateUserRequest) *model.User {
 		FirstName: req.FirstName,
 		LastName:  req.LastName,
 		Country:   req.Country,
+		Languages: pq.StringArray(req.Languages),
+		Dialects:  pq.StringArray(req.Dialects),
+		Badges:    pq.StringArray(req.Badges),
 	}
 }
 

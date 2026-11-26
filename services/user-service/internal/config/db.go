@@ -10,7 +10,7 @@ import (
 )
 
 type DatabaseConfig struct {
-	User     string
+	Username string
 	Password string
 	DBName   string
 	Host     string
@@ -20,23 +20,23 @@ type DatabaseConfig struct {
 
 func LoadDatabaseConfig() (DatabaseConfig, error) {
 	cfg := DatabaseConfig{
-		User:     os.Getenv("POSTGRES_USER"),
+		Username: os.Getenv("POSTGRES_USERNAME"),
 		Password: os.Getenv("POSTGRES_PASSWORD"),
-		DBName:   os.Getenv("POSTGRES_DB"),
+		DBName:   os.Getenv("DB_NAME"),
 		Host:     os.Getenv("DB_HOST"),
 		Port:     os.Getenv("DB_PORT"),
-		SSLMode:  os.Getenv("DB_SSL_MODE"),
+		SSLMode:  os.Getenv("DB_SSLMODE"),
 	}
 
-	if cfg.User == "" || cfg.Host == "" || cfg.DBName == "" {
-		return DatabaseConfig{}, fmt.Errorf("Missing required database configs; DB_USER || DB_HOST || POSTGRES_DB")
+	if cfg.Username == "" || cfg.Host == "" || cfg.DBName == "" {
+		return DatabaseConfig{}, fmt.Errorf("Missing required database configs; POSTGRES_USERNAME || DB_HOST || DB_NAME")
 	}
 
 	return cfg, nil
 }
 
 func (c DatabaseConfig) DSN() string {
-	return fmt.Sprintf("user=%s password=%s dbname=%s host=%s port=%s sslmode=%s", c.User, c.Password, c.DBName, c.Host, c.Port, c.SSLMode)
+	return fmt.Sprintf("user=%s password=%s dbname=%s host=%s port=%s sslmode=%s", c.Username, c.Password, c.DBName, c.Host, c.Port, c.SSLMode)
 }
 
 func InitDB() (*gorm.DB, error) {

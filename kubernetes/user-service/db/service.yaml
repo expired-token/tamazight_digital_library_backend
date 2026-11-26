@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-user-db
+  namespace: application
+  labels:
+    app: svc-user-db
+spec:
+  type: ClusterIP
+  selector:
+    app: msuser-db  # INFO - matches statefulset
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

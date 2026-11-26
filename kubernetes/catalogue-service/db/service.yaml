@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-catalogue-db
+  namespace: application
+  labels:
+    app: svc-catalogue-db
+spec:
+  type: ClusterIP
+  selector:
+    app: mscatalogue-db   # matching service with statefulset
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

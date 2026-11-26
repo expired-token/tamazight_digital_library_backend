@@ -9,12 +9,14 @@ import (
 
 // Interface as repository contract
 type IUserRepository interface {
+	FindAll(ctx context.Context) ([]*model.User, error)
 	FindById(ctx context.Context, id uint) (*model.User, error)
 	ExistsById(ctx context.Context, id uint) (bool, error)
 	FindByUsername(ctx context.Context, username string) (*model.User, error)
 	ExistsByUsername(ctx context.Context, username string) (bool, error)
-	// TODO - FindBySpokenDialects(ctx context.Context, spoken_dialects []string) (*[]model.User, error)
-	// TODO - FindBySpokenLanguages(ctx context.Context, spoken_languages []string) (*[]model.User, error)
+	FindByCountry(ctx context.Context, code string) ([]*model.User, error)
+	FindByDialect(ctx context.Context, code string) ([]*model.User, error)
+	FindByLanguage(ctx context.Context, code string) ([]*model.User, error)
 	Create(ctx context.Context, user *model.User) (*model.User, error)
 	Update(ctx context.Context, user *model.User) error
 	Delete(ctx context.Context, id uint) error
@@ -31,14 +33,24 @@ func NewUserRepository(db *gorm.DB) IUserRepository {
 }
 
 // Implementation
+func (r *userRepository) FindAll(ctx context.Context) ([]*model.User, error) {
+	var users []*model.User
+
+	if err := r.db.WithContext(ctx).Model(&model.User{}).Find(&users).Error; err != nil {
+		return nil, err
+	}
+
+	return users, nil
+}
+
 func (r *userRepository) FindById(ctx context.Context, id uint) (*model.User, error) {
-	var user model.User
+	var user *model.User
 
 	if err := r.db.WithContext(ctx).Model(&model.User{}).First(&user, id).Error; err != nil {
 		return nil, err
 	}
 
-	return &user, nil
+	return user, nil
 }
 
 func (r *userRepository) ExistsById(ctx context.Context, id uint) (bool, error) {
@@ -69,6 +81,36 @@ func (r *userRepository) ExistsByUsername(ctx context.Context, username string) 
 	}
 
 	return count > 0, nil
+}
+
+func (r *userRepository) FindByCountry(ctx context.Context, code string) ([]*model.User, error) {
+	var users []*model.User
+
+	if err := r.db.WithContext(ctx).Model(&model.User{}).Where("country = ?", code).Find(&users).Error; err != nil {
+		return nil, err
+	}
+
+	return users, nil
+}
+
+func (r *userRepository) FindByDialect(ctx context.Context, code string) ([]*model.User, error) {
+	var users []*model.User
+
+	if err := r.db.WithContext(ctx).Model(&model.User{}).Where("? = ANY(dialects)", code).Find(&users).Error; err != nil {
+		return nil, err
+	}
+
+	return users, nil
+}
+
+func (r *userRepository) FindByLanguage(ctx context.Context, code string) ([]*model.User, error) {
+	var users []*model.User
+
+	if err := r.db.WithContext(ctx).Model(&model.User{}).Where("? = ANY(languages)", code).Find(&users).Error; err != nil {
+		return nil, err
+	}
+
+	return users, nil
 }
 
 func (r *userRepository) Create(ctx context.Context, user *model.User) (*model.User, error) {

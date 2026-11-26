@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mscatalogue-db
+  namespace: application
+spec:
+  serviceName: svc-catalogue-db-headless
+  replicas: 1
+  # podManagementPolicy: OrderedReady
+  selector:
+    matchLabels:
+      app: mscatalogue-db   # match service with statefulset pods names 'mscatalogue-db'
+  template:
+    metadata:
+      labels:
+        app: mscatalogue-db   # statefulset pods labeled 'mscatalogue-db'
+    spec:
+      containers:
+        - name: c-mscatalogue-db
+          image: postgres:18-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: db-config
+                  key: DB_NAME
+          volumeMounts:
+            - mountPath: /var/lib/postgresql
+              name: catalogue-data
+  volumeClaimTemplates:
+    - metadata:
+        name: catalogue-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: standard
+        resources:
+          requests:
+            storage: 1Gi

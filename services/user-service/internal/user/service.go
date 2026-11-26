@@ -22,7 +22,7 @@ func (e *UserNotFoundError) Error() string {
 	case e.Username != "":
 		return fmt.Sprintf("User with username '%q' is not found", e.Username)
 	default:
-		return "User not found"
+		return "User(s) not found"
 	}
 }
 
@@ -44,10 +44,12 @@ func (e *RequiredParameterNotFoundError) Error() string {
 
 // Define Service Interface
 type IUserService interface {
+	SearchAll(ctx context.Context) ([]*model.User, error)
 	// GetId(ctx context.Context, id uint) (*model.User, error)
 	SearchByUsername(ctx context.Context, username string) (*model.User, error)
-	// TODO - FindBySpokenDialects(ctx context.Context, spoken_dialects []string) (*[]model.User, error)
-	// TODO - FindBySpokenLanguages(ctx context.Context, spoken_languages []string) (*[]model.User, error)
+	SearchByCountry(ctx context.Context, code string) ([]*model.User, error)
+	SearchByDialect(ctx context.Context, code string) ([]*model.User, error)
+	SearchByLanguage(ctx context.Context, code string) ([]*model.User, error)
 	Create(ctx context.Context, user *model.User) (*model.User, error)
 	Update(ctx context.Context, id uint, user *model.User) error
 	Delete(ctx context.Context, id uint) error
@@ -59,6 +61,16 @@ type UserService struct {
 
 func NewUserService(userRepository IUserRepository) *UserService {
 	return &UserService{repo: userRepository}
+}
+
+func (s *UserService) SearchAll(ctx context.Context) ([]*model.User, error) {
+	users, err := s.repo.FindAll(ctx)
+
+	if err != nil {
+		return nil, &UserNotFoundError{}
+	}
+
+	return users, nil
 }
 
 func (s *UserService) SearchByUsername(ctx context.Context, username string) (*model.User, error) {
@@ -76,6 +88,45 @@ func (s *UserService) SearchByUsername(ctx context.Context, username string) (*m
 	}
 
 	return user, nil
+}
+
+func (s *UserService) SearchByCountry(ctx context.Context, code string) ([]*model.User, error) {
+	if code == "" {
+		return nil, &RequiredParameterNotFoundError{Parameter: "country"}
+	}
+
+	users, err := s.repo.FindByCountry(ctx, code)
+	if err != nil {
+		return nil, fmt.Errorf("An error has occured: %w", err)
+	}
+
+	return users, nil
+}
+
+func (s *UserService) SearchByDialect(ctx context.Context, code string) ([]*model.User, error) {
+	if code == "" {
+		return nil, &RequiredParameterNotFoundError{Parameter: "dialect"}
+	}
+
+	users, err := s.repo.FindByDialect(ctx, code)
+	if err != nil {
+		return nil, fmt.Errorf("An error has occured: %w", err)
+	}
+
+	return users, nil
+}
+
+func (s *UserService) SearchByLanguage(ctx context.Context, code string) ([]*model.User, error) {
+	if code == "" {
+		return nil, &RequiredParameterNotFoundError{Parameter: "language"}
+	}
+
+	users, err := s.repo.FindByLanguage(ctx, code)
+	if err != nil {
+		return nil, fmt.Errorf("An error has occured: %w", err)
+	}
+
+	return users, nil
 }
 
 func (s *UserService) Create(ctx context.Context, user *model.User) (*model.User, error) {

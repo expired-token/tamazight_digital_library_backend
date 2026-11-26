@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-config
+  namespace: application
+data:
+  DB_HOST: svc-catalogue-db
+  DB_PORT: "5432"
+  DB_NAME: catalogue_db

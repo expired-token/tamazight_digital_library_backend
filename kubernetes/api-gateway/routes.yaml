@@ -1,0 +1,32 @@
+apiVersion: apisix.apache.org/v2
+kind: ApisixRoute
+metadata:
+  namespace: application
+  name: microservices-routing
+spec:
+  ingressClassName: apisix
+  http:
+    - name: user-service-route
+      match:
+        paths:
+          - /user/*
+      backends:
+        - serviceName: svc-msuser
+          servicePort: 80
+      plugins:
+        - name: proxy-rewrite
+          enable: true
+          config:
+            regex_uri: ["^/user/(.*)", "/$1"]
+    - name: catalogue-service-route
+      match:
+        paths:
+          - /catalogue/*
+      backends:
+        - serviceName: svc-mscatalogue
+          servicePort: 80
+      plugins:
+        - name: proxy-rewrite
+          enable: true
+          config:
+            regex_uri: ["^/catalogue/(.*)", "/$1"]
