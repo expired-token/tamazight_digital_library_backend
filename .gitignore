@@ -58,6 +58,9 @@ secret.yml
 kustomize/
 var/lib/rancher/k3s/
 
+# No authentication for now
+authentication/
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # TEMPLATE CUSTOMIZATION & BEST PRACTICES
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

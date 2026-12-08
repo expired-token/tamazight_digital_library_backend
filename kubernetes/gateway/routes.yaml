@@ -1,13 +1,15 @@
 apiVersion: apisix.apache.org/v2
 kind: ApisixRoute
 metadata:
+  name: microservice-routing
   namespace: application
-  name: microservices-routing
 spec:
   ingressClassName: apisix
   http:
     - name: user-service-route
       match:
+        hosts: 
+          - api.app.local
         paths:
           - /user/*
       backends:
@@ -20,6 +22,8 @@ spec:
             regex_uri: ["^/user/(.*)", "/$1"]
     - name: catalogue-service-route
       match:
+        hosts: 
+          - api.app.local
         paths:
           - /catalogue/*
       backends:
